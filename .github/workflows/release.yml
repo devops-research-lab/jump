@@ -1,8 +1,6 @@
 name: Release
 on:
-  push:
-    tags:
-      - v[0-9]+.[0-9]+.[0-9]+
+  push: null
   workflow_dispatch:
     inputs:
       tag:
@@ -11,11 +9,10 @@ on:
 jobs:
   org-check:
     name: Check GitHub Organization
-    if: ${{ github.repository_owner == 'a-scie' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Noop
-        run: "true"
+    - name: Noop
+      run: 'true'
   determine-tag:
     name: Determine the release tag to operate against.
     needs: org-check
@@ -24,81 +21,72 @@ jobs:
       release-tag: ${{ steps.determine-tag.outputs.release-tag }}
       release-version: ${{ steps.determine-tag.outputs.release-version }}
     steps:
-      - name: Determine Tag
-        id: determine-tag
-        run: |
-          if [[ -n "${{ github.event.inputs.tag }}" ]]; then
-            RELEASE_TAG=${{ github.event.inputs.tag }}
-          else
-            RELEASE_TAG=${GITHUB_REF#refs/tags/}
-          fi
-          if [[ "${RELEASE_TAG}" =~ ^v[0-9]+.[0-9]+.[0-9]+$ ]]; then
-            echo "release-tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
-            echo "release-version=${RELEASE_TAG#v}" >> $GITHUB_OUTPUT
-          else
-            echo "::error::Release tag '${RELEASE_TAG}' must match 'v\d+.\d+.\d+'."
-            exit 1
-          fi
+    - name: Determine Tag
+      id: determine-tag
+      run: "if [[ -n \"${{ github.event.inputs.tag }}\" ]]; then\n  RELEASE_TAG=${{ github.event.inputs.tag\
+        \ }}\nelse\n  RELEASE_TAG=${GITHUB_REF#refs/tags/}\nfi\nif [[ \"${RELEASE_TAG}\" =~ ^v[0-9]+.[0-9]+.[0-9]+$\
+        \ ]]; then\n  echo \"release-tag=${RELEASE_TAG}\" >> $GITHUB_OUTPUT\n  echo \"release-version=${RELEASE_TAG#v}\"\
+        \ >> $GITHUB_OUTPUT\nelse\n  echo \"::error::Release tag '${RELEASE_TAG}' must match 'v\\d+.\\\
+        d+.\\d+'.\"\n  exit 1\nfi\n"
   github-release:
     name: ${{ matrix.name }} Create Github Release
     needs: determine-tag
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # N.B.: macos-15 is the oldest non-deprecated ARM Mac runner.
         include:
-          - os: ubuntu-24.04
-            name: Linux x86-64 (default)
-            image: quay.io/pypa/musllinux_1_2_x86_64
-            arch: amd64
-          - os: ubuntu-24.04
-            name: Linux x86-64 (glibc)
-            image: quay.io/pypa/manylinux2014_x86_64
-            arch: amd64
-            suffix-args: --suffix gnu-linux-x86_64
-          - os: ubuntu-24.04
-            name: Linux x86-64 (musl)
-            image: quay.io/pypa/musllinux_1_2_x86_64
-            arch: amd64
-            suffix-args: --suffix musl-linux-x86_64
-          - os: ubuntu-24.04-arm
-            name: Linux aarch64  (default)
-            image: quay.io/pypa/musllinux_1_2_aarch64
-            arch: arm64
-          - os: ubuntu-24.04-arm
-            name: Linux aarch64 (glibc)
-            image: quay.io/pypa/manylinux2014_aarch64
-            arch: arm64
-            suffix-args: --suffix gnu-linux-aarch64
-          - os: ubuntu-24.04-arm
-            name: Linux aarch64 (musl)
-            image: quay.io/pypa/musllinux_1_2_aarch64
-            arch: arm64
-            suffix-args: --suffix musl-linux-aarch64
-          - os: ubuntu-24.04-arm
-            name: Linux armv7l
-            image: quay.io/pypa/manylinux_2_31_armv7l
-            arch: arm/v7
-          - os: ubuntu-24.04
-            name: Linux riscv64
-            image: quay.io/pypa/manylinux_2_39_riscv64
-            arch: riscv64
-          - os: ubuntu-24.04
-            name: Linux s390x
-            image: quay.io/pypa/manylinux2014_s390x
-            arch: s390x
-          - os: ubuntu-24.04
-            name: Linux powerpc64le
-            image: quay.io/pypa/manylinux2014_ppc64le
-            arch: ppc64le
-          - os: macos-15-intel
-            name: macOS x86-64
-          - os: macos-15
-            name: macOS aarch64
-          - os: windows-2022
-            name: Windows x86-64
-          - os: windows-11-arm
-            name: Windows aarch64
+        - os: ubuntu-24.04
+          name: Linux x86-64 (default)
+          image: quay.io/pypa/musllinux_1_2_x86_64
+          arch: amd64
+        - os: ubuntu-24.04
+          name: Linux x86-64 (glibc)
+          image: quay.io/pypa/manylinux2014_x86_64
+          arch: amd64
+          suffix-args: --suffix gnu-linux-x86_64
+        - os: ubuntu-24.04
+          name: Linux x86-64 (musl)
+          image: quay.io/pypa/musllinux_1_2_x86_64
+          arch: amd64
+          suffix-args: --suffix musl-linux-x86_64
+        - os: ubuntu-24.04-arm
+          name: Linux aarch64  (default)
+          image: quay.io/pypa/musllinux_1_2_aarch64
+          arch: arm64
+        - os: ubuntu-24.04-arm
+          name: Linux aarch64 (glibc)
+          image: quay.io/pypa/manylinux2014_aarch64
+          arch: arm64
+          suffix-args: --suffix gnu-linux-aarch64
+        - os: ubuntu-24.04-arm
+          name: Linux aarch64 (musl)
+          image: quay.io/pypa/musllinux_1_2_aarch64
+          arch: arm64
+          suffix-args: --suffix musl-linux-aarch64
+        - os: ubuntu-24.04-arm
+          name: Linux armv7l
+          image: quay.io/pypa/manylinux_2_31_armv7l
+          arch: arm/v7
+        - os: ubuntu-24.04
+          name: Linux riscv64
+          image: quay.io/pypa/manylinux_2_39_riscv64
+          arch: riscv64
+        - os: ubuntu-24.04
+          name: Linux s390x
+          image: quay.io/pypa/manylinux2014_s390x
+          arch: s390x
+        - os: ubuntu-24.04
+          name: Linux powerpc64le
+          image: quay.io/pypa/manylinux2014_ppc64le
+          arch: ppc64le
+        - os: macos-15-intel
+          name: macOS x86-64
+        - os: macos-15
+          name: macOS aarch64
+        - os: windows-latest
+          name: Windows x86-64
+        - os: windows-11-arm
+          name: Windows aarch64
     environment: Release
     permissions:
       id-token: write
@@ -107,88 +95,46 @@ jobs:
       contents: write
       discussions: write
     steps:
-      - name: Checkout scie-jump ${{ needs.determine-tag.outputs.release-tag }}
-        uses: actions/checkout@v6.1.0
-        with:
-          ref: ${{ needs.determine-tag.outputs.release-tag }}
-      - name: Install rustup on Windows ARM
-        if: matrix.os == 'windows-11-arm'
-        uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
-      - name: Setup QEMU Emulation
-        if: matrix.image != ''
-        run: docker run --privileged --rm tonistiigi/binfmt --install linux/${{ matrix.arch }}
-      - name: Setup Package
-        if: matrix.image != ''
-        run: |
-          cat <<EOF > ./package.sh
-            #!/bin/sh
-            set -e
-
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
-              sh -s -- -y --profile minimal --default-toolchain none
-            . "\$HOME/.cargo/env"
-
-            cargo run -p package -- ${{ matrix.suffix-args }}
-          EOF
-          chmod +x ./package.sh
-      - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
-        if: matrix.image == ''
-        run: cargo run -p package -- ${{ matrix.suffix-args }}
-      - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
-        if: contains(matrix.image, 'musl')
-        run: |
-          docker run \
-            --rm \
-            -v $PWD:/code \
-            -w /code \
-            --platform linux/${{ matrix.arch }} ${{ matrix.image }} sh -e -c '
-              apk add bzip2-static
-
-              ./package.sh
-            '
-      - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
-        if: matrix.arch == 'arm/v7'
-        run: |
-          docker run \
-            --privileged \
-            --rm \
-            -v $PWD:/code \
-            -w /code \
-            --platform linux/${{ matrix.arch }} ${{ matrix.image }} sh -e -c '
-              # For armv7l, but works for all arches - see:
-              #   https://github.com/rust-lang/cargo/issues/8719#issuecomment-932084513
-              mkdir -p /root/.cargo
-              chmod 777 /root/.cargo
-              mount -t tmpfs none /root/.cargo
-
-              ./package.sh
-            '
-      - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
-        if: matrix.image != '' && matrix.arch != 'arm/v7' && !contains(matrix.image, 'musl')
-        run: |
-          docker run \
-            --rm \
-            -v $PWD:/code \
-            -w /code \
-            --platform linux/${{ matrix.arch }} ${{ matrix.image }} ./package.sh
-      - name: Generate scie-jump ${{ needs.determine-tag.outputs.release-tag }} artifact attestations
-        uses: actions/attest@v4.2.2
-        with:
-          subject-path: dist/scie-jump*
-      - name: Prepare Changelog
-        id: prepare-changelog
-        uses: a-scie/actions/changelog@v1.6
-        with:
-          changelog-file: ${{ github.workspace }}/CHANGES.md
-          version: ${{ needs.determine-tag.outputs.release-version }}
-      - name: Create ${{ needs.determine-tag.outputs.release-tag }} Release
-        uses: softprops/action-gh-release@v2.6.2
-        with:
-          tag_name: ${{ needs.determine-tag.outputs.release-tag }}
-          name: scie-jump ${{ needs.determine-tag.outputs.release-version }}
-          body_path: ${{ steps.prepare-changelog.outputs.changelog-file }}
-          draft: false
-          prerelease: false
-          files: dist/scie-jump*
-          fail_on_unmatched_files: true
-          discussion_category_name: Announcements
+    - name: Checkout scie-jump ${{ needs.determine-tag.outputs.release-tag }}
+      uses: actions/checkout@v6.1.0
+      with:
+        ref: ${{ needs.determine-tag.outputs.release-tag }}
+    - name: Install rustup on Windows ARM
+      if: matrix.os == 'windows-11-arm'
+      uses: actions-rust-lang/setup-rust-toolchain@v1.17.0
+    - name: Setup QEMU Emulation
+      if: matrix.image != ''
+      run: docker run --privileged --rm tonistiigi/binfmt --install linux/${{ matrix.arch }}
+    - name: Setup Package
+      if: matrix.image != ''
+      run: "cat <<EOF > ./package.sh\n  #!/bin/sh\n  set -e\n\n  curl --proto '=https' --tlsv1.2 -sSf\
+        \ https://sh.rustup.rs | \\\n    sh -s -- -y --profile minimal --default-toolchain none\n  . \"\
+        \\$HOME/.cargo/env\"\n\n  cargo run -p package -- ${{ matrix.suffix-args }}\nEOF\nchmod +x ./package.sh\n"
+    - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
+      if: matrix.image == ''
+      run: cargo run -p package -- ${{ matrix.suffix-args }}
+    - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
+      if: contains(matrix.image, 'musl')
+      run: "docker run \\\n  --rm \\\n  -v $PWD:/code \\\n  -w /code \\\n  --platform linux/${{ matrix.arch\
+        \ }} ${{ matrix.image }} sh -e -c '\n    apk add bzip2-static\n\n    ./package.sh\n  '\n"
+    - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
+      if: matrix.arch == 'arm/v7'
+      run: "docker run \\\n  --privileged \\\n  --rm \\\n  -v $PWD:/code \\\n  -w /code \\\n  --platform\
+        \ linux/${{ matrix.arch }} ${{ matrix.image }} sh -e -c '\n    # For armv7l, but works for all\
+        \ arches - see:\n    #   https://github.com/rust-lang/cargo/issues/8719#issuecomment-932084513\n\
+        \    mkdir -p /root/.cargo\n    chmod 777 /root/.cargo\n    mount -t tmpfs none /root/.cargo\n\
+        \n    ./package.sh\n  '\n"
+    - name: Package scie-jump ${{ needs.determine-tag.outputs.release-tag }} binary
+      if: matrix.image != '' && matrix.arch != 'arm/v7' && !contains(matrix.image, 'musl')
+      run: "docker run \\\n  --rm \\\n  -v $PWD:/code \\\n  -w /code \\\n  --platform linux/${{ matrix.arch\
+        \ }} ${{ matrix.image }} ./package.sh\n"
+    - name: Generate scie-jump ${{ needs.determine-tag.outputs.release-tag }} artifact attestations
+      uses: actions/attest@v4.2.2
+      with:
+        subject-path: dist/scie-jump*
+    - name: Prepare Changelog
+      id: prepare-changelog
+      uses: a-scie/actions/changelog@v1.6
+      with:
+        changelog-file: ${{ github.workspace }}/CHANGES.md
+        version: ${{ needs.determine-tag.outputs.release-version }}
